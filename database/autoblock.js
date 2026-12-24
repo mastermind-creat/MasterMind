@@ -188,7 +188,8 @@ function containsTriggerWord(text, triggerWordsList) {
     // Check each trigger word
     return triggerWordsList.some(trigger => {
         // Check exact word boundaries
-        const regex = new RegExp(`\\b${trigger}\\b`, 'i');
+        const escaped = String(trigger).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const regex = new RegExp(`\\b${escaped}\\b`, 'i');
         if (regex.test(lowerText)) return true;
 
         // Check if word appears as part of text
