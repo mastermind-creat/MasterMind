@@ -1,85 +1,1455 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MastermindCreat</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MastermindCreat Control Panel</title>
+  <meta name="description" content="Protected web control panel for the MastermindCreat WhatsApp bot.">
+  <style>
+    :root {
+      --bg: #050806;
+      --bg-elevated: #0b120e;
+      --bg-card: rgba(11, 18, 14, 0.88);
+      --border: rgba(0, 255, 115, 0.16);
+      --border-strong: rgba(0, 255, 115, 0.36);
+      --text: #e8f5ec;
+      --muted: #8aa393;
+      --accent: #00e676;
+      --accent-dim: rgba(0, 230, 118, 0.14);
+      --warn: #fbbf24;
+      --warn-dim: rgba(251, 191, 36, 0.14);
+      --danger: #f87171;
+      --danger-dim: rgba(248, 113, 113, 0.14);
+      --radius: 14px;
+      --radius-sm: 9px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
 
-        body {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            background: #000;
-            overflow: hidden;
-        }
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
 
-        .container {
-            position: absolute;
-            top: 20%;
-            height: 90%;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-        }
+    html, body {
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
 
-        .circle {
-            position: absolute;
-            background: transparent;
-            width: calc(var(--i) * 2.5vmin);
-            aspect-ratio: 1;
-            border-radius: 50%;
-            border: 3px solid rgb(0, 255, 13);
-            transform-style: preserve-3d;
-            transform: rotateX(70deg) translateZ(50px);
-            animation: animate 3s ease-in-out calc(var(--i) * 0.08s) infinite;
-            box-shadow: 0 0 15px rgb(124, 124, 124),
-                inset 0 0 15px rgb(124, 124, 124);
-        }
+    body {
+      position: relative;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(ellipse 70% 45% at 50% -10%, rgba(0, 230, 118, 0.13), transparent 70%),
+        radial-gradient(circle at 88% 85%, rgba(0, 200, 100, 0.06), transparent 45%);
+    }
 
-        @keyframes animate {
-            0%,
-            100% {
-                transform: rotateX(70deg) translateZ(50px) translateY(0);
-                filter: hue-rotate(0);
-            }
+    .bg-rings {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      opacity: 0.18;
+    }
 
-            50% {
-                transform: rotateX(70deg) translateZ(50px) translateY(-50vmin);
-                filter: hue-rotate(360deg);
-            }
-        }
-    </style>
+    .bg-ring {
+      position: absolute;
+      border-radius: 50%;
+      border: 1px solid var(--accent);
+      transform: rotateX(72deg);
+      animation: ringPulse 8s ease-in-out infinite;
+    }
+
+    .bg-ring:nth-child(1) { width: 340px; height: 340px; animation-delay: 0s; }
+    .bg-ring:nth-child(2) { width: 520px; height: 520px; animation-delay: 0.8s; opacity: 0.7; }
+    .bg-ring:nth-child(3) { width: 700px; height: 700px; animation-delay: 1.6s; opacity: 0.45; }
+
+    @keyframes ringPulse {
+      0%, 100% { transform: rotateX(72deg) translateY(0); }
+      50% { transform: rotateX(72deg) translateY(-18px); }
+    }
+
+    .shell {
+      position: relative;
+      z-index: 1;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px 18px 48px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Auth screen */
+    .auth-wrap {
+      min-height: calc(100vh - 68px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 0;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 32px 28px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55), 0 0 40px rgba(0, 230, 118, 0.08);
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: var(--accent-dim);
+      display: grid;
+      place-items: center;
+      color: var(--accent);
+      font-weight: 800;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-sub {
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+
+    .auth-heading {
+      margin-top: 22px;
+      font-size: 20px;
+      font-weight: 650;
+      letter-spacing: -0.015em;
+    }
+
+    .auth-desc {
+      margin-top: 6px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .field {
+      margin-top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 12.5px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="search"],
+    select {
+      width: 100%;
+      background: #070d09;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0, 230, 118, 0.14);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      font-size: 13.5px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #031309;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #2bff95;
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.03);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      border-color: var(--border-strong);
+      background: var(--accent-dim);
+    }
+
+    .btn-danger {
+      background: var(--danger-dim);
+      border-color: rgba(248, 113, 113, 0.3);
+      color: var(--danger);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: rgba(248, 113, 113, 0.22);
+    }
+
+    .btn-block {
+      width: 100%;
+      margin-top: 20px;
+    }
+
+    .notice {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--muted);
+    }
+
+    .notice.error {
+      border-color: rgba(248, 113, 113, 0.38);
+      background: var(--danger-dim);
+      color: #fecaca;
+    }
+
+    .notice.ok {
+      border-color: var(--border-strong);
+      background: var(--accent-dim);
+      color: #bbf7d0;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      text-transform: capitalize;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+
+    .status-pill.open { border-color: var(--border-strong); color: #bbf7d0; }
+    .status-pill.open .dot { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+    .status-pill.connecting,
+    .status-pill.reconnecting { border-color: rgba(251, 191, 36, 0.4); color: #fde68a; }
+    .status-pill.connecting .dot,
+    .status-pill.reconnecting .dot { background: var(--warn); }
+    .status-pill.error,
+    .status-pill.logged_out { border-color: rgba(248, 113, 113, 0.4); color: #fecaca; }
+    .status-pill.error .dot,
+    .status-pill.logged_out .dot { background: var(--danger); }
+
+    /* Stats strip */
+    .stats-grid {
+      margin-top: 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 12px;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      backdrop-filter: blur(8px);
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .stat-value {
+      margin-top: 6px;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .stat-value.ok { color: var(--accent); }
+    .stat-value.warn { color: var(--warn); }
+
+    .stat-meta {
+      margin-top: 2px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Main grid */
+    .main-grid {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 860px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      backdrop-filter: blur(8px);
+    }
+
+    .card-wide {
+      grid-column: 1 / -1;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 15.5px;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+
+    .card-sub {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    /* Connect panel */
+    .connect-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .connect-row input {
+      flex: 1 1 200px;
+    }
+
+    .qr-box {
+      margin-top: 16px;
+      padding: 18px;
+      border-radius: var(--radius-sm);
+      border: 1px dashed var(--border-strong);
+      background: #070d09;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 12px;
+    }
+
+    .qr-img {
+      width: 220px;
+      height: 220px;
+      border-radius: 10px;
+      background: #ffffff;
+      padding: 10px;
+      object-fit: contain;
+    }
+
+    .pair-code {
+      font-family: var(--mono);
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--accent);
+      background: var(--accent-dim);
+      border: 1px solid var(--border-strong);
+      padding: 10px 20px;
+      border-radius: var(--radius-sm);
+    }
+
+    /* Settings */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 560px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .form-grid .field {
+      margin-top: 0;
+    }
+
+    .save-row {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .toggle-list {
+      margin-top: 16px;
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+    }
+
+    .toggle-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: #070d09;
+    }
+
+    .toggle-label {
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .switch {
+      position: relative;
+      width: 40px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #1b2820;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      left: 2px;
+      top: 2px;
+      border-radius: 50%;
+      background: #a5b8ac;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .switch input:checked + .slider {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(18px);
+      background: var(--accent);
+    }
+
+    /* Groups */
+    .groups-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 10px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    .group-item {
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: #070d09;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .group-name {
+      font-size: 13.5px;
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    .group-meta {
+      font-size: 12px;
+      color: var(--muted);
+      font-family: var(--mono);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .empty-state {
+      padding: 20px;
+      border-radius: var(--radius-sm);
+      border: 1px dashed var(--border);
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+    }
+
+    /* Commands */
+    .cmd-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .cmd-search {
+      flex: 1 1 240px;
+      max-width: 340px;
+    }
+
+    .cat-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .cat-btn {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #070d09;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      text-transform: capitalize;
+    }
+
+    .cat-btn.active {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .cmd-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 10px;
+    }
+
+    .cmd-item {
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: #070d09;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .cmd-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .cmd-name {
+      font-family: var(--mono);
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .cmd-cat {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .cmd-desc {
+      font-size: 12.5px;
+      color: var(--text);
+      opacity: 0.88;
+    }
+
+    .cmd-alias {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    .footer-note {
+      margin-top: 22px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .toast {
+      font-size: 12.5px;
+      color: var(--accent);
+    }
+
+    .toast.error {
+      color: var(--danger);
+    }
+  </style>
 </head>
 <body>
-    <div class="container">
-        <div class="circle" style="--i:0;"></div>
-        <div class="circle" style="--i:1;"></div>
-        <div class="circle" style="--i:2;"></div>
-        <div class="circle" style="--i:3;"></div>
-        <div class="circle" style="--i:4;"></div>
-        <div class="circle" style="--i:5;"></div>
-        <div class="circle" style="--i:6;"></div>
-        <div class="circle" style="--i:7;"></div>
-        <div class="circle" style="--i:8;"></div>
-        <div class="circle" style="--i:9;"></div>
-        <div class="circle" style="--i:10;"></div>
-        <div class="circle" style="--i:11;"></div>
-        <div class="circle" style="--i:12;"></div>
-        <div class="circle" style="--i:13;"></div>
-        <div class="circle" style="--i:14;"></div>
-        <div class="circle" style="--i:15;"></div>
-        <div class="circle" style="--i:16;"></div>
-        <div class="circle" style="--i:17;"></div>
-        <div class="circle" style="--i:18;"></div>
-        <div class="circle" style="--i:19;"></div>
-        <div class="circle" style="--i:20;"></div>
-    </div>
+  <div class="bg-rings" aria-hidden="true">
+    <div class="bg-ring"></div>
+    <div class="bg-ring"></div>
+    <div class="bg-ring"></div>
+  </div>
+
+  <div class="shell">
+    <!-- Authentication View -->
+    <section id="auth-view" class="auth-wrap">
+      <div class="auth-card">
+        <div class="brand-row">
+          <div class="brand-mark">M</div>
+          <div>
+            <div class="brand-title">MastermindCreat</div>
+            <div class="brand-sub">WhatsApp Bot Control Panel</div>
+          </div>
+        </div>
+
+        <h1 id="auth-heading" class="auth-heading">Checking access…</h1>
+        <p id="auth-desc" class="auth-desc">Connecting to the control panel.</p>
+
+        <form id="auth-form" autocomplete="off" class="hidden">
+          <div class="field">
+            <label for="auth-password" id="auth-password-label">Admin password</label>
+            <input id="auth-password" type="password" minlength="1" maxlength="128" required placeholder="Enter password">
+          </div>
+
+          <div class="field hidden" id="auth-confirm-wrap">
+            <label for="auth-confirm">Confirm password</label>
+            <input id="auth-confirm" type="password" minlength="8" maxlength="128" placeholder="Re-enter password">
+          </div>
+
+          <button type="submit" id="auth-submit" class="btn btn-primary btn-block">Sign In</button>
+        </form>
+
+        <div id="auth-error" class="notice error hidden" role="alert"></div>
+      </div>
+    </section>
+
+    <!-- Dashboard View -->
+    <main id="dashboard-view" class="hidden">
+      <header class="topbar">
+        <div class="brand-row">
+          <div class="brand-mark">M</div>
+          <div>
+            <div class="brand-title" id="header-botname">MastermindCreat</div>
+            <div class="brand-sub">Live Control Panel</div>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <span id="status-pill" class="status-pill">
+            <span class="dot"></span>
+            <span id="status-text">standby</span>
+          </span>
+          <button type="button" id="refresh-btn" class="btn btn-ghost">Refresh</button>
+          <button type="button" id="logout-btn" class="btn btn-danger">Sign Out</button>
+        </div>
+      </header>
+
+      <section class="stats-grid" aria-label="System summary">
+        <div class="stat-card">
+          <div class="stat-label">Connection</div>
+          <div class="stat-value" id="stat-connection">Standby</div>
+          <div class="stat-meta" id="stat-session">No active session</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Database</div>
+          <div class="stat-value" id="stat-db">Memory</div>
+          <div class="stat-meta" id="stat-db-meta">Runtime storage</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">AI Replies</div>
+          <div class="stat-value" id="stat-ai">Missing Key</div>
+          <div class="stat-meta">Set GEMINI_API_KEY in server env</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Commands</div>
+          <div class="stat-value ok" id="stat-commands">0</div>
+          <div class="stat-meta" id="stat-uptime">Uptime: 0s</div>
+        </div>
+      </section>
+
+      <section class="main-grid">
+        <!-- Connection & Pairing -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">WhatsApp Connection</h2>
+              <p class="card-sub">Link with a QR code or an 8-digit pairing code.</p>
+            </div>
+          </div>
+
+          <form id="connect-form" class="connect-row">
+            <input id="pair-number" type="text" inputmode="numeric" placeholder="Optional phone number (e.g. 254712345678)">
+            <button type="submit" id="connect-btn" class="btn btn-primary">Connect</button>
+          </form>
+
+          <div id="connect-feedback" class="notice hidden"></div>
+          <div id="connect-stage" class="qr-box"></div>
+        </div>
+
+        <!-- Quick Controls -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Bot Settings & Quick Toggles</h2>
+              <p class="card-sub">Changes apply immediately to the running bot.</p>
+            </div>
+          </div>
+
+          <form id="settings-form">
+            <div class="form-grid">
+              <div class="field">
+                <label for="setting-botname">Bot Name</label>
+                <input id="setting-botname" type="text" maxlength="40" placeholder="MastermindCreat">
+              </div>
+              <div class="field">
+                <label for="setting-prefix">Prefix</label>
+                <input id="setting-prefix" type="text" maxlength="4" placeholder=".">
+              </div>
+              <div class="field">
+                <label for="setting-mode">Mode</label>
+                <select id="setting-mode">
+                  <option value="public">Public</option>
+                  <option value="private">Private</option>
+                </select>
+              </div>
+            </div>
+            <div class="save-row">
+              <span id="settings-toast" class="toast"></span>
+              <button type="submit" id="save-settings-btn" class="btn btn-primary">Save Settings</button>
+            </div>
+          </form>
+
+          <div class="toggle-list" id="toggle-list"></div>
+        </div>
+
+        <!-- Active Groups -->
+        <div class="card card-wide">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Active Groups</h2>
+              <p class="card-sub" id="groups-subtitle">Groups appear once WhatsApp is connected.</p>
+            </div>
+          </div>
+          <div id="groups-container"></div>
+        </div>
+
+        <!-- Commands Reference -->
+        <div class="card card-wide">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Command List</h2>
+              <p class="card-sub" id="commands-subtitle">Search or filter loaded bot commands.</p>
+            </div>
+          </div>
+
+          <div class="cmd-toolbar">
+            <input id="cmd-search" class="cmd-search" type="search" placeholder="Search commands or descriptions…">
+            <div id="cat-bar" class="cat-bar"></div>
+          </div>
+
+          <div id="commands-container" class="cmd-grid"></div>
+        </div>
+      </section>
+
+      <footer class="footer-note">
+        MastermindCreat Control Panel &middot; Session token is kept in memory for this tab only.
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Token is intentionally stored in memory only (never persisted in browser storage).
+      let authToken = null;
+      let authMode = 'claimed';
+      let refreshTimer = null;
+      let lastOverview = null;
+      let activeCategory = 'all';
+      let settingsToastTimer = null;
+
+      const TOGGLE_DEFS = [
+        { key: 'autoread', label: 'Auto-read messages' },
+        { key: 'anticall', label: 'Anti-call reject' },
+        { key: 'antidelete', label: 'Anti-delete recover' },
+        { key: 'autostatusView', label: 'Auto-view status' },
+        { key: 'autostatusLike', label: 'Auto-like status' },
+      ];
+
+      const el = (id) => document.getElementById(id);
+
+      const authView = el('auth-view');
+      const dashboardView = el('dashboard-view');
+      const authHeading = el('auth-heading');
+      const authDesc = el('auth-desc');
+      const authForm = el('auth-form');
+      const authPassword = el('auth-password');
+      const authPasswordLabel = el('auth-password-label');
+      const authConfirmWrap = el('auth-confirm-wrap');
+      const authConfirm = el('auth-confirm');
+      const authSubmit = el('auth-submit');
+      const authError = el('auth-error');
+
+      const headerBotname = el('header-botname');
+      const statusPill = el('status-pill');
+      const statusText = el('status-text');
+      const statConnection = el('stat-connection');
+      const statSession = el('stat-session');
+      const statDb = el('stat-db');
+      const statDbMeta = el('stat-db-meta');
+      const statAi = el('stat-ai');
+      const statCommands = el('stat-commands');
+      const statUptime = el('stat-uptime');
+      const connectForm = el('connect-form');
+      const pairNumberInput = el('pair-number');
+      const connectBtn = el('connect-btn');
+      const connectFeedback = el('connect-feedback');
+      const connectStage = el('connect-stage');
+      const settingsForm = el('settings-form');
+      const settingBotname = el('setting-botname');
+      const settingPrefix = el('setting-prefix');
+      const settingMode = el('setting-mode');
+      const saveSettingsBtn = el('save-settings-btn');
+      const settingsToast = el('settings-toast');
+      const toggleList = el('toggle-list');
+      const groupsSubtitle = el('groups-subtitle');
+      const groupsContainer = el('groups-container');
+      const cmdSearch = el('cmd-search');
+      const catBar = el('cat-bar');
+      const commandsSubtitle = el('commands-subtitle');
+      const commandsContainer = el('commands-container');
+
+      function setNotice(node, message, type) {
+        if (!message) {
+          node.textContent = '';
+          node.classList.add('hidden');
+          return;
+        }
+        node.textContent = message;
+        node.classList.remove('hidden', 'error', 'ok');
+        if (type === 'error' || type === 'ok') {
+          node.classList.add(type);
+        }
+      }
+
+      function showSettingsToast(message, isError) {
+        clearTimeout(settingsToastTimer);
+        settingsToast.textContent = message || '';
+        settingsToast.classList.toggle('error', Boolean(isError));
+        if (message) {
+          settingsToastTimer = setTimeout(() => {
+            settingsToast.textContent = '';
+          }, 3000);
+        }
+      }
+
+      function formatUptime(seconds) {
+        const total = Math.max(0, Math.floor(Number(seconds) || 0));
+        const h = Math.floor(total / 3600);
+        const m = Math.floor((total % 3600) / 60);
+        const s = total % 60;
+        if (h > 0) return h + 'h ' + m + 'm';
+        if (m > 0) return m + 'm ' + s + 's';
+        return s + 's';
+      }
+
+      function formatPairingCode(code) {
+        const clean = String(code || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+        if (clean.length === 8) {
+          return clean.slice(0, 4) + '-' + clean.slice(4);
+        }
+        return clean;
+      }
+
+      function formatStatusLabel(status) {
+        return String(status || 'standby').replace(/_/g, ' ');
+      }
+
+      function formatDbLabel(mode) {
+        if (mode === 'postgres') return 'PostgreSQL';
+        if (mode === 'sqlite') return 'SQLite';
+        return 'Memory';
+      }
+
+      function formatDbMeta(mode) {
+        if (mode === 'postgres' || mode === 'sqlite') return 'Persistent storage active';
+        return 'Resets on restart';
+      }
+
+      async function apiFetch(url, options) {
+        const opts = Object.assign({}, options || {});
+        opts.headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
+        if (authToken) {
+          opts.headers.Authorization = 'Bearer ' + authToken;
+        }
+        const response = await fetch(url, opts);
+        let data = null;
+        try {
+          data = await response.json();
+        } catch (_err) {
+          data = null;
+        }
+        return { response, data };
+      }
+
+      function stopPolling() {
+        if (refreshTimer) {
+          clearInterval(refreshTimer);
+          refreshTimer = null;
+        }
+      }
+
+      function startPolling() {
+        stopPolling();
+        refreshTimer = setInterval(() => {
+          if (authToken) loadOverview();
+        }, 5000);
+      }
+
+      function enterAuthView(message) {
+        stopPolling();
+        authToken = null;
+        lastOverview = null;
+        dashboardView.classList.add('hidden');
+        authView.classList.remove('hidden');
+        authPassword.value = '';
+        authConfirm.value = '';
+        setNotice(authError, message || '', message ? 'error' : '');
+        loadAuthState();
+      }
+
+      async function loadAuthState() {
+        try {
+          const { response, data } = await apiFetch('/api/auth/state', { method: 'GET' });
+          if (!response.ok || !data || !data.mode) {
+            throw new Error('Unable to check dashboard authentication state.');
+          }
+          authMode = data.mode;
+          authForm.classList.remove('hidden');
+          if (authMode === 'setup') {
+            authHeading.textContent = 'Create admin password';
+            authDesc.textContent = 'First-time setup. Choose a strong password (8+ characters) to lock this control panel.';
+            authPasswordLabel.textContent = 'New admin password';
+            authPassword.setAttribute('minlength', '8');
+            authPassword.setAttribute('placeholder', 'At least 8 characters');
+            authConfirmWrap.classList.remove('hidden');
+            authConfirm.required = true;
+            authSubmit.textContent = 'Set Password & Open Dashboard';
+          } else {
+            authHeading.textContent = 'Sign in';
+            authDesc.textContent = authMode === 'env'
+              ? 'Enter the configured dashboard password to continue.'
+              : 'Enter your admin password to access bot controls.';
+            authPasswordLabel.textContent = 'Admin password';
+            authPassword.setAttribute('minlength', '1');
+            authPassword.setAttribute('placeholder', 'Enter password');
+            authConfirmWrap.classList.add('hidden');
+            authConfirm.required = false;
+            authSubmit.textContent = 'Sign In';
+          }
+        } catch (err) {
+          authHeading.textContent = 'Connection error';
+          authDesc.textContent = 'Could not reach the server. Please refresh and try again.';
+          authForm.classList.add('hidden');
+          setNotice(authError, err.message || 'Server unavailable.', 'error');
+        }
+      }
+
+      function buildToggles() {
+        toggleList.replaceChildren();
+        TOGGLE_DEFS.forEach((def) => {
+          const row = document.createElement('label');
+          row.className = 'toggle-item';
+
+          const text = document.createElement('span');
+          text.className = 'toggle-label';
+          text.textContent = def.label;
+
+          const wrap = document.createElement('span');
+          wrap.className = 'switch';
+
+          const input = document.createElement('input');
+          input.type = 'checkbox';
+          input.dataset.key = def.key;
+          input.addEventListener('change', () => {
+            const payload = {};
+            payload[def.key] = input.checked;
+            updateSettings(payload, def.label + (input.checked ? ' enabled.' : ' disabled.'));
+          });
+
+          const slider = document.createElement('span');
+          slider.className = 'slider';
+
+          wrap.appendChild(input);
+          wrap.appendChild(slider);
+          row.appendChild(text);
+          row.appendChild(wrap);
+          toggleList.appendChild(row);
+        });
+      }
+
+      function renderConnectStage(data) {
+        connectStage.replaceChildren();
+
+        if (data.connected) {
+          const title = document.createElement('strong');
+          title.textContent = 'WhatsApp is connected and running.';
+          title.style.color = 'var(--accent)';
+          const sub = document.createElement('span');
+          sub.className = 'card-sub';
+          sub.textContent = 'Send ' + (data.prefix || '.') + 'menu from WhatsApp to test commands.';
+          connectStage.appendChild(title);
+          connectStage.appendChild(sub);
+          return;
+        }
+
+        if (typeof data.qrDataUrl === 'string' && data.qrDataUrl.startsWith('data:image/png;base64,')) {
+          const title = document.createElement('strong');
+          title.textContent = 'Scan this QR code in WhatsApp';
+          const img = document.createElement('img');
+          img.className = 'qr-img';
+          img.alt = 'WhatsApp login QR code';
+          img.src = data.qrDataUrl;
+          const hint = document.createElement('span');
+          hint.className = 'card-sub';
+          hint.textContent = 'WhatsApp → Linked Devices → Link a Device';
+          connectStage.appendChild(title);
+          connectStage.appendChild(img);
+          connectStage.appendChild(hint);
+          return;
+        }
+
+        if (data.pairingCode) {
+          const title = document.createElement('strong');
+          title.textContent = 'Enter this pairing code in WhatsApp';
+          const code = document.createElement('div');
+          code.className = 'pair-code';
+          code.textContent = formatPairingCode(data.pairingCode);
+          const hint = document.createElement('span');
+          hint.className = 'card-sub';
+          hint.textContent = 'WhatsApp → Linked Devices → Link with phone number instead';
+          connectStage.appendChild(title);
+          connectStage.appendChild(code);
+          connectStage.appendChild(hint);
+          return;
+        }
+
+        const msg = document.createElement('strong');
+        msg.textContent = data.status === 'connecting' || data.status === 'reconnecting'
+          ? 'Waiting for WhatsApp handshake…'
+          : 'Not connected yet';
+        const sub = document.createElement('span');
+        sub.className = 'card-sub';
+        if (data.lastDisconnectReason) {
+          sub.textContent = 'Last disconnect: ' + data.lastDisconnectReason;
+        } else {
+          sub.textContent = 'Click Connect to generate a QR code, or enter your phone number first for a pairing code.';
+        }
+        connectStage.appendChild(msg);
+        connectStage.appendChild(sub);
+      }
+
+      function renderGroups(data) {
+        const groups = Array.isArray(data.groups) ? data.groups : [];
+        groupsSubtitle.textContent = data.connected
+          ? groups.length + (groups.length === 1 ? ' active group' : ' active groups')
+          : 'Groups appear once WhatsApp is connected.';
+
+        groupsContainer.replaceChildren();
+        if (!groups.length) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-state';
+          empty.textContent = data.connected
+            ? 'No groups found for this WhatsApp account yet.'
+            : 'Connect WhatsApp to load active groups.';
+          groupsContainer.appendChild(empty);
+          return;
+        }
+
+        const list = document.createElement('div');
+        list.className = 'groups-list';
+        groups.forEach((group) => {
+          const item = document.createElement('div');
+          item.className = 'group-item';
+
+          const name = document.createElement('div');
+          name.className = 'group-name';
+          name.textContent = group.subject || 'Unnamed group';
+
+          const meta = document.createElement('div');
+          meta.className = 'group-meta';
+          const count = Number.isFinite(group.memberCount) ? group.memberCount + ' members' : 'Members unknown';
+          meta.textContent = count + ' · ' + (group.id || '');
+
+          item.appendChild(name);
+          item.appendChild(meta);
+          list.appendChild(item);
+        });
+        groupsContainer.appendChild(list);
+      }
+
+      function renderCommands(data) {
+        const commands = Array.isArray(data.commands) ? data.commands : [];
+        const prefix = data.prefix || '.';
+        const query = cmdSearch.value.trim().toLowerCase();
+
+        const catSet = new Set(['all']);
+        commands.forEach((cmd) => {
+          catSet.add((cmd.category || 'general').toLowerCase());
+        });
+        if (!catSet.has(activeCategory)) activeCategory = 'all';
+
+        catBar.replaceChildren();
+        Array.from(catSet).forEach((cat) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'cat-btn' + (activeCategory === cat ? ' active' : '');
+          btn.textContent = cat;
+          btn.addEventListener('click', () => {
+            activeCategory = cat;
+            renderCommands(lastOverview || data);
+          });
+          catBar.appendChild(btn);
+        });
+
+        const filtered = commands.filter((cmd) => {
+          const cat = (cmd.category || 'general').toLowerCase();
+          if (activeCategory !== 'all' && cat !== activeCategory) return false;
+          if (!query) return true;
+          const aliases = Array.isArray(cmd.alias) ? cmd.alias.join(' ') : '';
+          return (
+            String(cmd.pattern || '').toLowerCase().includes(query) ||
+            String(cmd.desc || '').toLowerCase().includes(query) ||
+            cat.includes(query) ||
+            aliases.toLowerCase().includes(query)
+          );
+        });
+
+        commandsSubtitle.textContent = 'Showing ' + filtered.length + ' of ' + commands.length + ' loaded commands';
+        commandsContainer.replaceChildren();
+
+        if (!filtered.length) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-state';
+          empty.style.gridColumn = '1 / -1';
+          empty.textContent = 'No commands match your filter.';
+          commandsContainer.appendChild(empty);
+          return;
+        }
+
+        filtered.forEach((cmd) => {
+          const item = document.createElement('div');
+          item.className = 'cmd-item';
+
+          const head = document.createElement('div');
+          head.className = 'cmd-head';
+
+          const name = document.createElement('span');
+          name.className = 'cmd-name';
+          name.textContent = prefix + (cmd.pattern || '');
+
+          const cat = document.createElement('span');
+          cat.className = 'cmd-cat';
+          cat.textContent = cmd.category || 'general';
+
+          head.appendChild(name);
+          head.appendChild(cat);
+
+          const desc = document.createElement('div');
+          desc.className = 'cmd-desc';
+          desc.textContent = cmd.desc || 'No description';
+
+          item.appendChild(head);
+          item.appendChild(desc);
+
+          if (Array.isArray(cmd.alias) && cmd.alias.length) {
+            const alias = document.createElement('div');
+            alias.className = 'cmd-alias';
+            alias.textContent = 'Aliases: ' + cmd.alias.map((a) => prefix + a).join(', ');
+            item.appendChild(alias);
+          }
+
+          commandsContainer.appendChild(item);
+        });
+      }
+
+      function renderOverview(data) {
+        lastOverview = data;
+        const status = data.status || 'standby';
+
+        headerBotname.textContent = data.botname || 'MastermindCreat';
+        statusText.textContent = formatStatusLabel(status);
+        statusPill.className = 'status-pill ' + status;
+
+        statConnection.textContent = data.connected ? 'Connected' : formatStatusLabel(status);
+        statConnection.className = 'stat-value ' + (data.connected ? 'ok' : (status === 'connecting' || status === 'reconnecting' ? 'warn' : ''));
+        statSession.textContent = data.sessionConfigured
+          ? 'Session env configured'
+          : (data.pairingConfigured ? 'Pairing number configured' : 'Link via QR or pairing');
+
+        statDb.textContent = formatDbLabel(data.dbMode);
+        statDb.className = 'stat-value ' + (data.dbMode === 'memory' ? 'warn' : 'ok');
+        statDbMeta.textContent = formatDbMeta(data.dbMode);
+
+        statAi.textContent = data.aiConfigured ? 'Configured' : 'Missing Key';
+        statAi.className = 'stat-value ' + (data.aiConfigured ? 'ok' : 'warn');
+
+        statCommands.textContent = String(data.commandCount || 0);
+        statUptime.textContent = 'Uptime: ' + formatUptime(data.uptimeSeconds);
+
+        const s = data.settings || {};
+        if (document.activeElement !== settingBotname) {
+          settingBotname.value = s.botname || data.botname || '';
+        }
+        if (document.activeElement !== settingPrefix) {
+          settingPrefix.value = s.prefix || data.prefix || '.';
+        }
+        if (document.activeElement !== settingMode) {
+          settingMode.value = s.mode === 'private' ? 'private' : 'public';
+        }
+
+        TOGGLE_DEFS.forEach((def) => {
+          const checkbox = toggleList.querySelector('input[data-key="' + def.key + '"]');
+          if (checkbox) checkbox.checked = Boolean(s[def.key]);
+        });
+
+        renderConnectStage(data);
+        renderGroups(data);
+        renderCommands(data);
+      }
+
+      async function loadOverview() {
+        if (!authToken) return;
+        const { response, data } = await apiFetch('/api/admin/overview', { method: 'GET' });
+        if (response.status === 401) {
+          enterAuthView('Your session expired. Please sign in again.');
+          return;
+        }
+        if (response.ok && data) {
+          renderOverview(data);
+        }
+      }
+
+      async function updateSettings(payload, okMessage) {
+        try {
+          const { response, data } = await apiFetch('/api/admin/settings', {
+            method: 'POST',
+            body: JSON.stringify(payload),
+          });
+          if (response.status === 401) {
+            enterAuthView('Your session expired. Please sign in again.');
+            return;
+          }
+          if (!response.ok) {
+            throw new Error((data && data.error) || 'Failed to save settings.');
+          }
+          renderOverview(data);
+          showSettingsToast(okMessage || 'Settings saved.', false);
+        } catch (err) {
+          showSettingsToast(err.message || 'Could not update settings.', true);
+          loadOverview();
+        }
+      }
+
+      authForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        setNotice(authError, '', '');
+
+        const password = authPassword.value;
+        if (authMode === 'setup') {
+          if (password.length < 8) {
+            setNotice(authError, 'Password must be at least 8 characters.', 'error');
+            return;
+          }
+          if (password !== authConfirm.value) {
+            setNotice(authError, 'Passwords do not match.', 'error');
+            return;
+          }
+        }
+
+        authSubmit.disabled = true;
+        try {
+          const endpoint = authMode === 'setup' ? '/api/auth/setup' : '/api/auth/login';
+          const { response, data } = await apiFetch(endpoint, {
+            method: 'POST',
+            body: JSON.stringify({ password }),
+          });
+          if (!response.ok || !data || !data.token) {
+            throw new Error((data && data.error) || 'Authentication failed.');
+          }
+          authToken = data.token;
+          authPassword.value = '';
+          authConfirm.value = '';
+          authView.classList.add('hidden');
+          dashboardView.classList.remove('hidden');
+          await loadOverview();
+          startPolling();
+        } catch (err) {
+          setNotice(authError, err.message || 'Authentication failed.', 'error');
+        } finally {
+          authSubmit.disabled = false;
+        }
+      });
+
+      connectForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        setNotice(connectFeedback, '', '');
+        connectBtn.disabled = true;
+        const rawNumber = pairNumberInput.value.trim();
+        try {
+          const { response, data } = await apiFetch('/api/admin/bot/connect', {
+            method: 'POST',
+            body: JSON.stringify(rawNumber ? { pairNumber: rawNumber } : {}),
+          });
+          if (response.status === 401) {
+            enterAuthView('Your session expired. Please sign in again.');
+            return;
+          }
+          if (!response.ok) {
+            throw new Error((data && data.error) || 'Failed to start connection.');
+          }
+          setNotice(connectFeedback, rawNumber ? 'Pairing requested. Waiting for code…' : 'Connection started. Waiting for QR code…', 'ok');
+          setTimeout(loadOverview, 900);
+        } catch (err) {
+          setNotice(connectFeedback, err.message || 'Failed to start connection.', 'error');
+        } finally {
+          connectBtn.disabled = false;
+        }
+      });
+
+      settingsForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        saveSettingsBtn.disabled = true;
+        try {
+          await updateSettings({
+            botname: settingBotname.value.trim(),
+            prefix: settingPrefix.value.trim(),
+            mode: settingMode.value,
+          }, 'Settings saved.');
+        } finally {
+          saveSettingsBtn.disabled = false;
+        }
+      });
+
+      el('refresh-btn').addEventListener('click', () => loadOverview());
+
+      el('logout-btn').addEventListener('click', async () => {
+        try {
+          await apiFetch('/api/auth/logout', { method: 'POST' });
+        } catch (_err) {
+          // Ignore network error during sign-out
+        }
+        enterAuthView('');
+      });
+
+      cmdSearch.addEventListener('input', () => {
+        if (lastOverview) renderCommands(lastOverview);
+      });
+
+      buildToggles();
+      enterAuthView('');
+    })();
+  </script>
 </body>
 </html>

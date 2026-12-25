@@ -37,10 +37,58 @@ const autosocialdownload = process.env.AUTO_SOCIAL_DOWNLOAD || "false";
 const autogreytick = String(process.env.AUTO_GREY_TICK || 'false').toLowerCase() === 'true';
 
 const { createMockDatabase } = require('./lib/mockDatabase');
-const database = createMockDatabase();
+
+function canResolve(modName) {
+  try {
+    require.resolve(modName);
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+function createDatabase() {
+  const dbUrl = (process.env.DATABASE_URL || '').trim();
+  const isPostgresUrl = /^postgres(ql)?:\/\//i.test(dbUrl);
+  const useSqliteFlag = String(process.env.USE_SQLITE || '').toLowerCase() === 'true';
+  const isSqliteUrl = Boolean(dbUrl && (dbUrl.endsWith('.db') || dbUrl.endsWith('.sqlite') || dbUrl.startsWith('sqlite:')));
+
+  if (isPostgresUrl && canResolve('pg')) {
+    const { Sequelize } = require('sequelize');
+    const useSsl = String(process.env.DB_SSL || 'true').toLowerCase() !== 'false';
+    const seq = new Sequelize(dbUrl, {
+      dialect: 'postgres',
+      protocol: 'postgres',
+      dialectOptions: useSsl ? { ssl: { require: true, rejectUnauthorized: false } } : {},
+      logging: false,
+    });
+    return { database: seq, dbMode: 'postgres' };
+  }
+
+  if ((useSqliteFlag || isSqliteUrl) && canResolve('sqlite3')) {
+    const { Sequelize } = require('sequelize');
+    const storagePath = dbUrl ? dbUrl.replace(/^sqlite:(\/\/)?/, '') : path.join(__dirname, 'database.db');
+    const seq = new Sequelize({
+      dialect: 'sqlite',
+      storage: storagePath,
+      logging: false,
+    });
+    return { database: seq, dbMode: 'sqlite' };
+  }
+
+  if (isPostgresUrl && !canResolve('pg')) {
+    console.warn('[Database] DATABASE_URL points to PostgreSQL but "pg" is not installed — using in-memory store.');
+  } else if ((useSqliteFlag || isSqliteUrl) && !canResolve('sqlite3')) {
+    console.warn('[Database] SQLite requested but "sqlite3" is not installed — using in-memory store.');
+  }
+  return { database: createMockDatabase(), dbMode: 'memory' };
+}
+
+const { database, dbMode } = createDatabase();
 
 module.exports = {
   database,
+  dbMode,
   dev,
   session,
   waUsername,
